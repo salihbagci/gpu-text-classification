@@ -1,4 +1,7 @@
 import torch
+import copy
+from transformers import set_seed
+set_seed(42)
 from torch.utils.data import DataLoader
 from torch.optim import AdamW
 from datasets import load_dataset
@@ -110,6 +113,9 @@ def evaluate(model, data_loader):
 
 def train(model, train_loader, val_loader, optimizer, epochs=3):
     log_lines = []
+    best_loss = float('inf')
+    best_state = None
+    stale = 0
 
     for epoch in range(epochs):
         model.train()
@@ -150,7 +156,17 @@ def train(model, train_loader, val_loader, optimizer, epochs=3):
 
         print(log_line)
         log_lines.append(log_line)
+        if val_loss < best_loss:
+            best_loss = val_loss
+            best_state = copy.deepcopy({k: v.detach().cpu() for k, v in model.state_dict().items()})
+            stale = 0
+        else:
+            stale += 1
+            if stale >= 2:
+                break
 
+    if best_state is not None:
+        model.load_state_dict(best_state)
     return log_lines
 
 
@@ -159,7 +175,7 @@ def train(model, train_loader, val_loader, optimizer, epochs=3):
 training_logs = train(model, train_loader, val_loader, optimizer, epochs=3)
 
 # Save training logs
-with open("training_log.txt", "w", encoding="utf-8") as f:
+with open("training_log_latest.txt", "w", encoding="utf-8") as f:
     for line in training_logs:
         f.write(line + "\n")
 
@@ -180,7 +196,7 @@ report = classification_report(
 print("\nClassification Report:\n")
 print(report)
 
-with open("training_log.txt", "a", encoding="utf-8") as f:
+with open("training_log_latest.txt", "a", encoding="utf-8") as f:
     f.write(f"\nTest Loss: {test_loss:.4f}\n")
     f.write(f"Test Accuracy: {test_acc:.4f}\n")
     f.write("\nClassification Report:\n")
@@ -202,7 +218,7 @@ def predict_text(text):
         return_tensors="pt",
         truncation=True,
         padding="max_length",
-        max_length=256
+        max_length=128
     )
 
     input_ids = encoded["input_ids"].to(device)
