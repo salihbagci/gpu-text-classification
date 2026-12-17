@@ -32,7 +32,11 @@ def load_model_and_tokenizer():
     model.eval()
     return tokenizer, model
 
-tokenizer, model = load_model_and_tokenizer()
+try:
+    tokenizer, model = load_model_and_tokenizer()
+except OSError:
+    st.error('Run python train.py to create saved_model before launching inference.')
+    st.stop()
 
 label_map = {
     0: "negative",
@@ -48,7 +52,7 @@ def predict_text(text: str):
         return_tensors="pt",
         truncation=True,
         padding="max_length",
-        max_length=256
+        max_length=128
     )
 
     input_ids = encoded["input_ids"].to(device)
