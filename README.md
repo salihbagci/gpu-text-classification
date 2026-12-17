@@ -1,108 +1,21 @@
-#  GPU Hızlandırmalı Duygu Analizi (IMDb)
+# GPU-Accelerated IMDb Sentiment Classification
 
-Bu proje, **PyTorch**, **Hugging Face Transformers** ve **CUDA GPU hızlandırması** kullanılarak geliştirilmiş yüksek performanslı bir duygu analizi (sentiment analysis) sistemidir.
+DistilBERT fine-tuning with PyTorch, Hugging Face Transformers and a Streamlit inference interface. CUDA is used when available, otherwise CPU.
 
-Model, İngilizce metinleri (özellikle film yorumlarını) **pozitif** veya **negatif** olarak sınıflandırmaktadır.
+## Historical experiment
+The committed `training_log.txt` reports 85.15% test accuracy and macro F1 0.85 over 2,000 IMDb test examples. The original experiment used 4,000 training and 1,000 validation examples, three epochs, batch size 8 and learning rate 2e-5. These are historical results, not a fresh benchmark of the updated code.
 
----
-
-##  Özellikler
-
--  Önceden eğitilmiş Transformer modeli (DistilBERT)
--  CUDA ile GPU hızlandırmalı eğitim
--  PyTorch ile tam eğitim pipeline'ı
--  Tokenizasyon ve DataLoader yapısı
--  Classification report (Precision, Recall, F1-score)
--  Gerçek zamanlı tahmin (inference)
--  Streamlit web arayüzü
-
----
-
-##  Model Detayları
-
-- **Model:** distilbert-base-uncased  
-- **Görev:** Duygu Analizi (Sentiment Classification)  
-- **Veri Seti:** IMDb Film Yorumları  
-- **Doğruluk (Accuracy):** ~%84  
-- **Eğitim:** 3 epoch  
-- **Kütüphaneler:** PyTorch + Transformers  
-
----
-
-##  Kurulum
-
-Projeyi klonladıktan sonra gerekli kütüphaneleri yükleyin:
-
+## Setup and usage
 ```bash
-## 🏋️ Eğitim
-
-```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 python train.py
+python -m streamlit run app.py
 ```
+Training downloads IMDb and DistilBERT from Hugging Face. Install a compatible CUDA PyTorch build for GPU training. The updated trainer seeds randomness, restores the checkpoint with minimum validation loss and supports early stopping (patience 2). New results are written to `training_log_latest.txt`; the historical log is preserved. The saved model is generated locally. Training and inference both truncate to 128 tokens. Results may vary and the updated pipeline has not been retrained.
 
-Bu işlem:
-- Modeli 3 epoch eğitir  
-- Validation ve test sonuçlarını üretir  
-- Sonuçları `training_log.txt` dosyasına yazar  
-- Eğitilmiş modeli `saved_model/` klasörüne kaydeder  
+## Limitations
+English movie-review sentiment only; softmax scores are not calibrated probabilities. No production deployment or out-of-domain evaluation is claimed.
 
----
-
-## 🌐 Arayüz (Streamlit)
-
-```bash
-streamlit run app.py
-```
-
-Tarayıcıda açılan arayüzde:
-- Metin gir  
-- "Predict" butonuna bas  
-- Sonucu gör  
-
----
-
-## 💬 Örnek Kullanım
-
-**Input:**
-```text
-This movie was amazing and I loved every second of it.
-```
-
-**Output:**
-```text
-positive
-```
-
----
-
-## 📊 Sonuçlar
-
-- Test doğruluğu: ~%84  
-- Precision / Recall / F1-score hesaplandı  
-- Model dengeli performans göstermektedir  
-
----
-
-## 📁 Proje Yapısı
-
-```
-gpu_text_classification_homework/
-│
-├── train.py
-├── app.py
-├── requirements.txt
-├── training_log.txt
-├── inference_examples.pdf
-└── saved_model/
-```
-
----
-
-##  Not
-
-- Model IMDb veri seti ile eğitildiği için en iyi performansı **film yorumlarında** gösterir  
-- GPU kullanımı eğitim süresini ciddi şekilde azaltır  
-
-
-##  Geliştirici
-Salih Bağcı
+Author: Salih Bağcı.
